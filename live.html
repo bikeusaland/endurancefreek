@@ -71,7 +71,7 @@ nav.open .navtoggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 .live-card .btn-fill{display:inline-block;margin-top:26px;font-family:var(--body);font-weight:700;border-radius:10px;padding:13px 22px;background:var(--a);color:#04222e;text-decoration:none;font-size:14.5px}
 
 /* route schedule grid */
-.routegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px}
+.routegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px;align-items:start}
 @media(max-width:980px){.routegrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.routegrid{grid-template-columns:1fr}}
 .rc{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;transition:border-color .2s,background .2s}
@@ -80,6 +80,22 @@ nav.open .navtoggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 .rc h3{font-size:16px}
 .rc.active{border-color:var(--good);background:rgba(74,222,128,.07)}
 .rc.active .rc-n{color:var(--good)}
+.rc.done{border-color:var(--a);background:rgba(167,139,250,.07)}
+.rc.done .rc-n{color:var(--a)}
+.rc .rc-ok{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--a);background:rgba(167,139,250,.12);border-radius:20px;padding:4px 11px}
+.rc .rc-medal{display:block;margin:14px auto 4px;padding:0;border:0;background:none;cursor:zoom-in}
+.rc .rc-medal img{width:120px;height:120px;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.rc .rc-stats{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;text-align:left;font-size:13.5px}
+.rc .rc-stats dt{color:var(--faint);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:11px;align-self:center}
+.rc .rc-stats dd{margin:0;font-family:var(--head);font-weight:600;text-align:right}
+.rc .rc-note{margin:10px 0 0;font-size:13px;color:var(--sub);line-height:1.45}
+.rg-progress{margin-top:4px;font-family:var(--head);font-weight:700;color:var(--a)}
+.rg-progress[hidden]{display:none}
+.medal-view{border:1px solid var(--line);border-radius:18px;background:var(--surface2);color:var(--text);padding:24px;max-width:min(520px,calc(100vw - 32px));text-align:center}
+.medal-view::backdrop{background:rgba(5,2,10,.8)}
+.medal-view img{max-height:70vh;margin:0 auto}
+.medal-view p{margin:14px 0 0;font-family:var(--head);font-weight:700}
+.medal-view button{margin-top:16px;font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 20px;background:var(--a);color:#04222e;cursor:pointer}
 
 
 /* garmin livetrack embed */
@@ -192,6 +208,7 @@ footer .fl{font-family:var(--head);font-weight:700;color:var(--text);letter-spac
     <div class="eyebrow">Route Schedule</div>
     <h2>Where I Should Be</h2>
     <p class="narrow">Jan 30 – Feb 5, 2027. The current stage, if the race is underway, is highlighted below.</p>
+    <p class="rg-progress" id="rgProgress" hidden></p>
     <div class="routegrid" id="stopsGrid">
       <div class="rc" data-day="1"><div class="rc-n">Day 1</div><div class="rc-flag">🇦🇶</div><h3>Antarctica</h3></div>
       <div class="rc" data-day="2"><div class="rc-n">Day 2</div><div class="rc-flag">🇿🇦</div><h3>Cape Town</h3></div>
@@ -203,6 +220,12 @@ footer .fl{font-family:var(--head);font-weight:700;color:var(--text);letter-spac
     </div>
   </div>
 </section>
+
+<dialog class="medal-view" id="medalView">
+  <img id="medalViewImg" alt="">
+  <p id="medalViewCap"></p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
 
 <footer>
   <div class="fl">Greg Land · 777</div>
@@ -412,6 +435,95 @@ var FLIGHT = { id: "F-HUVJ", label: "", until: "" };
   if(stop){
     var el=document.querySelector('#stopsGrid [data-day="'+stop.day+'"]');
     if(el) el.classList.add("active");
+  }
+})();
+</script>
+<!--
+  ============================================================
+  MARATHON RESULTS — after finishing each marathon, fill in that
+  day's entry and redeploy. The route card keeps its flag and
+  gains the medal photo plus stats.
+    medal     path to the medal photo, e.g. "images/medals/day1.png"
+              (drop the file in images/medals/; square images look best)
+    time      finish time, e.g. "3:52:14"
+    pace      e.g. "8:52 /mi"
+    distance  e.g. "26.2 mi"
+    place     e.g. "14th of 60" (optional)
+    note      one short line, e.g. "-22°F wind chill" (optional)
+  Leave an entry as {} until that marathon is done. A card counts as
+  finished once it has a time or a medal.
+  ============================================================
+-->
+<script>
+var RESULTS = {
+  1: {}, // Antarctica
+  2: {}, // Cape Town
+  3: {}, // Perth
+  4: {}, // Dubai
+  5: {}, // Madrid
+  6: {}, // Fortaleza
+  7: {}  // Miami
+};
+</script>
+<script>
+(function(){
+  var R = (typeof RESULTS==="object" && RESULTS) || {};
+  var STATS = [["time","Time"],["pace","Pace"],["distance","Distance"],["place","Place"]];
+  var view = document.getElementById("medalView"), viewImg = document.getElementById("medalViewImg"), viewCap = document.getElementById("medalViewCap");
+  var done = 0;
+  function str(v){ return typeof v==="string" ? v.trim() : (typeof v==="number" ? String(v) : ""); }
+
+  document.querySelectorAll("#stopsGrid .rc").forEach(function(card){
+    var r = R[card.getAttribute("data-day")] || {};
+    var medal = str(r.medal), time = str(r.time);
+    if(!medal && !time) return;
+    done++;
+    card.classList.add("done");
+    var place = card.querySelector("h3").textContent;
+
+    var ok = document.createElement("div");
+    ok.className = "rc-ok"; ok.textContent = "Finished ✓";
+    card.appendChild(ok);
+
+    if(medal){
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "rc-medal";
+      btn.setAttribute("aria-label", "View the " + place + " medal larger");
+      var img = document.createElement("img");
+      img.src = medal; img.alt = place + " finisher medal"; img.loading = "lazy";
+      img.onerror = function(){ btn.remove(); };
+      btn.appendChild(img);
+      btn.addEventListener("click", function(){
+        if(!view || typeof view.showModal!=="function"){ window.open(medal, "_blank", "noopener"); return; }
+        viewImg.src = medal; viewImg.alt = img.alt;
+        viewCap.textContent = place + (time ? " · " + time : "");
+        view.showModal();
+      });
+      card.appendChild(btn);
+    }
+
+    var dl = document.createElement("dl");
+    dl.className = "rc-stats";
+    STATS.forEach(function(s){
+      var v = str(r[s[0]]); if(!v) return;
+      var dt = document.createElement("dt"); dt.textContent = s[1];
+      var dd = document.createElement("dd"); dd.textContent = v;
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    if(dl.children.length) card.appendChild(dl);
+
+    var note = str(r.note);
+    if(note){
+      var p = document.createElement("p"); p.className = "rc-note"; p.textContent = note;
+      card.appendChild(p);
+    }
+  });
+
+  if(view) view.addEventListener("click", function(e){ if(e.target===view) view.close(); });
+  if(done){
+    var prog = document.getElementById("rgProgress");
+    prog.textContent = done + " of 7 continents complete";
+    prog.hidden = false;
   }
 })();
 </script>
