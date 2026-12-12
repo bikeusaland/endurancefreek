@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight Tracker · Greg Land · 777</title>
+<meta name="description" content="Follow Greg Land's flights between the seven continents of the 2027 World Marathon Challenge, live.">
+<meta property="og:title" content="Flight Tracker · Greg Land · 777">
+<meta property="og:type" content="website">
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0510;--surface:#150b22;--surface2:#1f1133;--line:#2e1c4a;--text:#f4ecff;--sub:#c3b2dd;--faint:#8a76a8;--a:#a78bfa;--a2:#b9a2fb;--head:'Sora',sans-serif;--body:'Inter',sans-serif;--good:#4ade80;--warn:#f5c451;--bad:#8a76a8}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.6}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--head);line-height:1.1;letter-spacing:-.01em;margin:0}
+a{color:var(--a)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 26px}
+.narrow{max-width:680px}.center{text-align:center;margin-left:auto;margin-right:auto}
+.muted{color:var(--sub)}
+.eyebrow{font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:14px;color:var(--a)}
+.band{padding:80px 0;position:relative}
+.band.alt{background:var(--surface)}
+.band h2{font-size:clamp(26px,4vw,40px);margin-bottom:16px}
+.band p{margin-top:0;margin-bottom:16px;color:var(--sub);font-size:17px}
+.btn-fill{display:inline-block;font-family:var(--body);font-weight:700;border-radius:10px;padding:13px 22px;background:var(--a);color:#04222e;text-decoration:none;font-size:14.5px}
+.btn-fill:hover{background:var(--a2)}
+.btn-ghost{display:inline-block;font-weight:700;border-radius:10px;padding:12px 21px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:14.5px}
+.btn-ghost:hover{border-color:var(--a)}
+
+/* nav */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;gap:18px;padding:15px 26px;background:rgba(10,5,16,0.72);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .logo{font-family:var(--head);font-weight:700;letter-spacing:.02em;color:var(--text);display:flex;align-items:center;gap:9px;text-decoration:none}
+nav .logo .b{display:inline-grid;place-items:center;width:30px;height:24px;border-radius:6px;background:var(--a);color:#04222e;font-size:11px;font-weight:800;letter-spacing:.06em}
+nav .nl{margin-left:auto;display:flex;gap:22px}
+nav .nl a{color:var(--sub);font-size:14px;font-weight:500;text-decoration:none}
+nav .nl a:hover,nav .nl a.on{color:var(--text)}
+nav .navtoggle{display:none;margin-left:auto;flex-direction:column;justify-content:center;gap:5px;width:42px;height:42px;padding:0;background:transparent;border:none;cursor:pointer}
+nav .navtoggle span{display:block;width:24px;height:2px;margin:0 auto;background:var(--text);border-radius:2px;transition:transform .25s,opacity .2s}
+nav.open .navtoggle span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+nav.open .navtoggle span:nth-child(2){opacity:0}
+nav.open .navtoggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+@media(max-width:1040px){
+  nav .navtoggle{display:flex}
+  nav .nl{position:absolute;top:100%;left:0;right:0;margin:0;flex-direction:column;gap:0;padding:6px 0;background:rgba(10,5,16,0.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);box-shadow:0 14px 30px rgba(0,0,0,.18);display:none}
+  nav.open .nl{display:flex}
+  nav .nl a{padding:13px 26px;font-size:16px}
+}
+
+/* hero */
+.hero{min-height:52vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:130px 26px 70px;background:radial-gradient(900px 520px at 25% 0%, rgba(167,139,250,0.3), transparent 60%), radial-gradient(700px 500px at 100% 100%, rgba(185,162,251,0.22), transparent 60%), #0a0510}
+.hero .eyebrow{font-size:14px}
+.hero h1{color:#fff;font-size:clamp(32px,6vw,58px);line-height:1.06;max-width:900px}
+.hero .lede{margin:18px auto 0;max-width:600px;color:var(--sub);font-size:18px}
+.hero .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+
+/* live tracker */
+.tracker{background:var(--surface2);border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-top:-40px;position:relative;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.tr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:30px 32px 24px;flex-wrap:wrap}
+.tr-head h2{font-size:clamp(22px,3.2vw,32px)}
+.tr-head .tr-sub{margin:8px 0 0;color:var(--sub);font-size:15.5px}
+.lc-badge{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:8px 16px;border-radius:30px;background:rgba(255,255,255,.06);white-space:nowrap}
+.lc-badge .dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:none}
+.lc-badge.live{color:var(--good);background:rgba(74,222,128,.12)}
+.lc-badge.live .dot{background:var(--good);animation:pulse 1.6s infinite}
+.lc-badge.unconfirmed{color:var(--warn);background:rgba(245,196,81,.12)}
+.lc-badge.unconfirmed .dot{background:var(--warn)}
+.lc-badge.upcoming{color:var(--sub)}
+.lc-badge.done{color:var(--a);background:rgba(167,139,250,.12)}
+.lc-badge.done .dot{background:var(--a)}
+.lc-badge.stale{color:var(--faint)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.55)}70%{box-shadow:0 0 0 10px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.fl-map{height:520px;background:#0d0817;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fl-stats{display:grid;grid-template-columns:repeat(4,1fr)}
+.fl-stat{padding:20px 24px;border-right:1px solid var(--line)}
+.fl-stat:last-child{border-right:0}
+.fl-stat .k{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:700}
+.fl-stat .v{font-family:var(--head);font-size:24px;font-weight:700;margin-top:4px;white-space:nowrap}
+.fl-note{margin:0;padding:16px 32px 22px;color:var(--faint);font-size:13.5px;border-top:1px solid var(--line)}
+.tr-empty{padding:10px 32px 40px;color:var(--sub)}
+.tr-empty p{margin:0 0 20px;max-width:620px}
+.tracker.idle .fl-map,.tracker.idle .fl-stats,.tracker.idle .fl-note{display:none}
+.tracker:not(.idle) .tr-empty{display:none}
+@media(max-width:700px){
+  .tr-head{padding:24px 20px 18px}.fl-map{height:340px}
+  .fl-stats{grid-template-columns:repeat(2,1fr)}
+  .fl-stat{padding:16px 20px}.fl-stat:nth-child(2){border-right:0}.fl-stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .fl-note{padding:14px 20px 18px}.tr-empty{padding:6px 20px 30px}
+}
+.fl-plane{color:var(--good);filter:drop-shadow(0 0 6px rgba(74,222,128,.6))}
+.fl-plane svg{display:block;width:30px;height:30px}
+.leaflet-container{font-family:var(--body)}
+.leaflet-control-attribution{background:rgba(10,5,16,.75)!important;color:var(--faint)!important}
+.leaflet-control-attribution a{color:var(--sub)!important}
+
+/* flightradar24 */
+.fr-card{background:var(--surface2);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.fr-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 32px;flex-wrap:wrap}
+.fr-head h3{font-size:clamp(20px,2.6vw,26px)}
+.fr-frame{width:100%;height:600px;border:0;border-top:1px solid var(--line);background:#0d0817;display:block}
+@media(max-width:700px){.fr-head{padding:20px}.fr-frame{height:460px}}
+
+/* legs */
+.legs{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;counter-reset:leg}
+.leg{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px;position:relative}
+.leg .n{font-family:var(--head);font-size:12px;font-weight:700;color:var(--faint);letter-spacing:.1em;text-transform:uppercase}
+.leg .route{display:flex;align-items:center;gap:10px;margin-top:12px;font-family:var(--head);font-weight:700;font-size:17px;line-height:1.2}
+.leg .route .to{color:var(--a)}
+.leg .route svg{flex:none;width:18px;height:18px;color:var(--faint)}
+.leg .when{margin-top:10px;font-size:13.5px;color:var(--sub)}
+.leg .flags{position:absolute;top:16px;right:18px;font-size:18px;letter-spacing:2px}
+
+footer{padding:54px 26px;border-top:1px solid var(--line);text-align:center;color:var(--faint);font-size:13px;background:var(--surface)}
+footer .fl{font-family:var(--head);font-weight:700;color:var(--text);letter-spacing:.04em;margin-bottom:10px}
+@media(max-width:560px){.wrap{padding:0 16px}}
+</style></head>
+<body>
+<nav>
+  <a class="logo" href="index.html#top"><span class="b">777</span>Greg Land</a>
+  <button class="navtoggle" id="navtoggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <div class="nl"><a href="index.html#challenge">The Challenge</a><a href="index.html#route">The Route</a><a href="index.html#about">About</a><a href="cycling.html">Cycling the USA</a><a href="ironman.html">Ironman</a><a href="live.html">Follow Live</a><a href="flight.html" class="on">Flight Tracker</a></div>
+</nav>
+
+<header class="hero">
+  <div class="eyebrow">Between the Continents</div>
+  <h1>Flight Tracker</h1>
+  <p class="lede">Seven marathons means seven flights. Follow the plane live as it carries me to the next start line.</p>
+  <div class="actions"><a class="btn-fill" href="#tracker">Live position</a><a class="btn-ghost" href="live.html">Watch me run →</a></div>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="tracker idle" id="tracker">
+      <div class="tr-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:10px">Live Position</div>
+          <h2 id="flTitle">No flight right now</h2>
+          <p class="tr-sub" id="flSub">Live position and route of my flight to the next continent.</p>
+        </div>
+        <div class="lc-badge upcoming" id="flBadge"><span class="dot"></span><span id="flBadgeText">On the ground</span></div>
+      </div>
+      <div class="tr-empty">
+        <p>I'm not on a plane at the moment. When I board the next flight, its live position, altitude and route show up here automatically.</p>
+        <a class="btn-ghost" href="#legs">See the flight plan ↓</a>
+      </div>
+      <div class="fl-map" id="flMap"></div>
+      <div class="fl-stats">
+        <div class="fl-stat"><div class="k">Altitude</div><div class="v" id="flAlt">—</div></div>
+        <div class="fl-stat"><div class="k">Speed</div><div class="v" id="flSpeed">—</div></div>
+        <div class="fl-stat"><div class="k">Heading</div><div class="v" id="flHeading">—</div></div>
+        <div class="fl-stat"><div class="k">Last seen</div><div class="v" id="flSeen">—</div></div>
+      </div>
+      <p class="fl-note">Flight data from ADS-B receivers via adsb.lol. Over oceans the plane can be out of receiver range for a while; the route fills back in once it's picked up again.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="fr24">
+  <div class="wrap">
+    <div class="fr-card">
+      <div class="fr-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:8px">Flightradar24</div>
+          <h3 id="frTitle">Flight</h3>
+        </div>
+        <a class="btn-fill" id="frOpen" href="https://www.flightradar24.com/" target="_blank" rel="noopener">Open on Flightradar24 ↗</a>
+      </div>
+      <iframe class="fr-frame" id="frFrame" title="Flightradar24" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="legs">
+  <div class="wrap">
+    <div class="eyebrow">The Flight Plan</div>
+    <h2>Seven Flights, Seven Continents</h2>
+    <p class="narrow">Every marathon ends with a flight to the next one. Jan 30 – Feb 5, 2027.</p>
+    <ol class="legs">
+      <li class="leg"><span class="flags">🇿🇦🇦🇶</span><div class="n">Flight 1</div><div class="route"><span>Cape Town</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.2 5.3 19.9 12l-6.7 6.7-1.4-1.4 4.3-4.3H4v-2h12.1l-4.3-4.3z"/></svg><span class="to">Antarctica</span></div><div class="when">Out to the start, before Day 1</div></li>
+      <li class="leg"><span class="flags">🇦🇶🇿🇦</span><div class="n">Flight 2</div><div class="route"><span>Antarctica</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.2 5.3 19.9 12l-6.7 6.7-1.4-1.4 4.3-4.3H4v-2h12.1l-4.3-4.3z"/></svg><span class="to">Cape Town</span></div><div class="when">After Day 1</div></li>
+      <li class="leg"><span class="flags">🇿🇦🇦🇺</span><div class="n">Flight 3</div><div class="route"><span>Cape Town</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.2 5.3 19.9 12l-6.7 6.7-1.4-1.4 4.3-4.3H4v-2h12.1l-4.3-4.3z"/></svg><span class="to">Perth</span></div><div class="when">After Day 2</div></li>
+      <li class="leg"><span class="flags">🇦🇺🇦🇪</span><div class="n">Flight 4</div><div class="route"><span>Perth</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.2 5.3 19.9 12l-6.7 6.7-1.4-1.4 4.3-4.3H4v-2h12.1l-4.3-4.3z"/></svg><span class="to">Dubai</span></div><div class="when">After Day 3</div></li>
+      <li class="leg"><span class="flags">🇦🇪🇪🇸</span><div class="n">Flight 5</div><div class="route"><span>Dubai</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.2 5.3 19.9 12l-6.7 6.7-1.4-1.4 4.3-4.3H4v-2h12.1l-4.3-4.3z"/></svg><span class="to">Madrid</span></div><div class="when">After Day 4</div></li>
+      <li class="leg"><span class="flags">🇪🇸🇧🇷</span><div class="n">Flight 6</div><div class="route"><span>Madrid</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.2 5.3 19.9 12l-6.7 6.7-1.4-1.4 4.3-4.3H4v-2h12.1l-4.3-4.3z"/></svg><span class="to">Fortaleza</span></div><div class="when">After Day 5</div></li>
+      <li class="leg"><span class="flags">🇧🇷🇺🇸</span><div class="n">Flight 7</div><div class="route"><span>Fortaleza</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.2 5.3 19.9 12l-6.7 6.7-1.4-1.4 4.3-4.3H4v-2h12.1l-4.3-4.3z"/></svg><span class="to">Miami</span></div><div class="when">After Day 6, to the finish</div></li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <div class="fl">Greg Land · 777</div>
+  <div>7 marathons. 7 continents. 7 days. · 2027 World Marathon Challenge®</div>
+</footer>
+
+<!--
+  ============================================================
+  FLIGHT TRACKER — to follow a plane, set FLIGHT.id to its
+  callsign (e.g. "DAL123"), registration (e.g. "N300ZZ") or
+  6-digit hex code. FLIGHT.label is the headline, e.g.
+  "Cape Town → Perth". FLIGHT.until is when to stop showing it
+  (ISO time, e.g. "2027-02-01T18:00:00Z"); leave it "" to keep
+  showing it. Set id back to "" for the "no flight" state.
+  A link like flight.html?flight=DAL123 shows a flight too.
+
+  FR24 is the flight shown in the Flightradar24 panel: a flight
+  number or callsign (e.g. "ACY9010"). Set it to "" to hide the
+  panel. flight.html?fr24=ACY9010 overrides it.
+  ============================================================
+-->
+<script>
+var FLIGHT = { id: "ZS-NEX", label: "", until: "" };
+var FR24 = { flight: "ACY9010", label: "Antarctica Flight" };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var cfg = (typeof FR24==="object" && FR24) || {};
+  var f = (q.get("fr24") || cfg.flight || "").replace(/\s+/g,"").toUpperCase();
+  var sec = document.getElementById("fr24");
+  if(!/^[A-Z0-9-]{2,10}$/.test(f)){ sec.hidden = true; return; }
+  var link = "https://www.flightradar24.com/" + f;
+  document.getElementById("frFrame").src = link;
+  document.getElementById("frFrame").title = "Flightradar24 — " + f;
+  document.getElementById("frOpen").href = link;
+  document.getElementById("frTitle").textContent = (q.get("fr24") ? "" : (cfg.label ? cfg.label + " · " : "")) + f;
+})();
+</script>
+<script>
+(function(){
+  var cfg = (typeof FLIGHT==="object" && FLIGHT) || {};
+  var q = new URLSearchParams(location.search);
+  var id = (q.get("flight") || cfg.id || "").replace(/\s+/g,"").toUpperCase();
+  var label = q.get("flight") ? (q.get("label") || "") : (cfg.label || "");
+  var until = q.get("flight") ? q.get("until") : cfg.until;
+  var untilMs = until ? new Date(until).getTime() : NaN;
+  if(!/^[A-Z0-9-]{2,10}$/.test(id) || (untilMs && Date.now() > untilMs) || typeof L==="undefined") return;
+
+  var POLL_MS = 15000, LANDED_STOP_MS = 30*60*1000;
+  var $ = function(i){ return document.getElementById(i); };
+  $("tracker").classList.remove("idle");
+  $("flTitle").textContent = label || ("Following " + id);
+  badge("upcoming", "Connecting…");
+
+  var map = L.map("flMap", { worldCopyJump: true, zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([20, 0], 2);
+  var ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+  L.tileLayer(ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 12,
+    attribution: 'Tiles &copy; Esri · Flight data <a href="https://adsb.lol">adsb.lol</a> (ODbL)'
+  }).addTo(map);
+  L.tileLayer(ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 12 }).addTo(map);
+  map.on("focus", function(){ map.scrollWheelZoom.enable(); });
+  map.on("blur", function(){ map.scrollWheelZoom.disable(); });
+  var line = L.polyline([], { color: "#a78bfa", weight: 3, opacity: .9 }).addTo(map);
+  var marker = null, fitted = false, timer = null, landedAt = null, hex = "";
+
+  function planeIcon(deg){
+    return L.divIcon({ className: "fl-plane", iconSize: [30,30], iconAnchor: [15,15],
+      html: '<svg viewBox="0 0 24 24" style="transform:rotate('+(deg||0)+'deg)"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>' });
+  }
+  function ago(ms){
+    var m = Math.round(ms/60000);
+    if(m < 1) return "just now";
+    if(m < 60) return m + " min ago";
+    var h = Math.floor(m/60); return h + "h " + (m%60) + "m ago";
+  }
+  function badge(cls, text){ $("flBadge").className = "lc-badge " + cls; $("flBadgeText").textContent = text; }
+
+  function render(d){
+    if(!d.seen || !d.position){
+      badge("upcoming", "Waiting for signal");
+      $("flSub").textContent = id + " hasn't been picked up by a receiver yet. This updates automatically.";
+      return;
+    }
+    hex = d.hex || hex;
+    var p = d.position, age = Date.now() - p.time;
+    var who = [d.callsign || id, d.aircraft].filter(Boolean).join(" · ");
+    if(p.onGround){
+      badge("done", "On the ground");
+      if(landedAt === null) landedAt = Date.now();
+    } else if(d.inRange && age < 5*60000){
+      badge("live", "In the air");
+      landedAt = null;
+    } else {
+      badge("unconfirmed", "Out of receiver range");
+    }
+    $("flSub").textContent = who + (d.departed ? " · departed " + new Date(d.departed).toLocaleString([], { weekday:"short", hour:"numeric", minute:"2-digit" }) : "");
+    $("flAlt").textContent = p.onGround ? "Ground" : (p.altitudeFt != null ? p.altitudeFt.toLocaleString() + " ft" : "—");
+    $("flSpeed").textContent = p.speedKt != null ? Math.round(p.speedKt * 1.15078) + " mph" : "—";
+    $("flHeading").textContent = p.heading != null ? Math.round(p.heading) + "°" : "—";
+    $("flSeen").textContent = ago(age);
+
+    line.setLatLngs(d.path);
+    var at = [p.lat, p.lon];
+    if(marker) marker.setLatLng(at).setIcon(planeIcon(p.heading));
+    else marker = L.marker(at, { icon: planeIcon(p.heading), interactive: false }).addTo(map);
+    if(!fitted){
+      if(d.path.length > 1) map.fitBounds(line.getBounds(), { padding: [40,40], maxZoom: 8 });
+      else map.setView(at, 7);
+      fitted = true;
+    }
+  }
+
+  function poll(){
+    timer = null;
+    if(untilMs && Date.now() > untilMs) return;
+    if(landedAt !== null && Date.now() - landedAt > LANDED_STOP_MS) return;
+    if(document.hidden) return;
+    timer = -1;
+    fetch("/api/flight?id=" + encodeURIComponent(id) + (hex ? "&hex=" + hex : ""))
+      .then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(render)
+      .catch(function(){ if(!marker) badge("stale", "Flight data unavailable"); })
+      .then(function(){ timer = setTimeout(poll, POLL_MS); });
+  }
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden && timer === null) poll(); });
+  poll();
+})();
+</script>
+<script>
+(function(){
+  var nav=document.querySelector("nav"), t=document.getElementById("navtoggle"); if(!nav||!t) return;
+  function set(o){ nav.classList.toggle("open",o); t.setAttribute("aria-expanded",o?"true":"false"); }
+  t.addEventListener("click",function(e){ e.stopPropagation(); set(!nav.classList.contains("open")); });
+  nav.querySelectorAll(".nl a").forEach(function(a){ a.addEventListener("click",function(){ set(false); }); });
+  document.addEventListener("click",function(e){ if(nav.classList.contains("open") && !nav.contains(e.target)) set(false); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") set(false); });
+})();
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body></html>
