@@ -179,7 +179,26 @@ footer .fl{font-family:var(--head);font-weight:700;color:var(--text);letter-spac
     <div class="eyebrow">Completed Runs</div>
     <h2>Finished Sessions</h2>
     <p class="narrow">Each LiveTrack session, saved when it ends: the full route, stats and every split.</p>
-    <div class="runs" id="runsGrid"></div>
+    <div class="runs" id="runsGrid"><!-- RUNS:START -->
+      <a class="run" href="runs/2026-12-13-houston/">
+        <div class="thumb" role="img" aria-label="Route map of Houston" style="background-image:url('runs/2026-12-13-houston/map.jpg')"></div>
+        <div class="body">
+          <div class="date">Sun, Dec 13, 2026</div>
+          <h3>Houston</h3>
+          <dl><div><dt>Distance</dt><dd>8.01 mi</dd></div><div><dt>Time</dt><dd>1:17:34</dd></div><div><dt>Pace</dt><dd>9:40 /mi</dd></div></dl>
+          <div class="go">View run →</div>
+        </div>
+      </a>
+      <a class="run" href="runs/2026-12-11-new-york/">
+        <div class="thumb" role="img" aria-label="Route map of New York" style="background-image:url('runs/2026-12-11-new-york/map.jpg')"></div>
+        <div class="body">
+          <div class="date">Fri, Dec 11, 2026</div>
+          <h3>New York</h3>
+          <dl><div><dt>Distance</dt><dd>6.73 mi</dd></div><div><dt>Time</dt><dd>1:00:19</dd></div><div><dt>Pace</dt><dd>8:58 /mi</dd></div></dl>
+          <div class="go">View run →</div>
+        </div>
+      </a>
+    <!-- RUNS:END --></div>
     <p class="runs-empty" id="runsEmpty">No completed runs saved yet. They'll appear here after each session.</p>
   </div>
 </section>
@@ -247,13 +266,15 @@ if(/[?&](flight|fr24)=/.test(location.search)) location.replace("flight.html" + 
 })();
 </script>
 <!--
-  COMPLETED RUNS — listed from runs/runs.json. Don't edit it by hand: after a
-  session ends, run  node scripts/archive-run.mjs <livetrack-link>  then commit
-  and push. It saves the run's page under runs/ and adds it here.
+  COMPLETED RUNS — written between the RUNS:START/END markers above by
+  node scripts/archive-run.mjs [livetrack-link]  (defaults to LIVETRACK_URL),
+  which also commits and pushes. Don't edit them by hand. The script below
+  only fills the grid from runs/runs.json when no cards were written.
 -->
 <script>
 (function(){
   var grid = document.getElementById("runsGrid"), empty = document.getElementById("runsEmpty");
+  if(grid.querySelector(".run")){ empty.hidden = true; return; }
   function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
   fetch("runs/runs.json", { cache: "no-cache" })
     .then(function(r){ return r.ok ? r.json() : []; })

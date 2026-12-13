@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Archives a finished Garmin LiveTrack run onto the site.
 //
-//   node scripts/archive-run.mjs <livetrack-url> [--title "Marathon 1 · Antarctica"]
+//   node scripts/archive-run.mjs [livetrack-url] [--title "Marathon 1 · Antarctica"] [--no-push]
 //
+// With no URL it archives the latest session: the LIVETRACK_URL set in live.html.
 // Runs the Always_On capture script (headless Chrome), then writes
 //   runs/<slug>/index.html   the run's page, in the site's style: stats, splits, whole-route map
 //   runs/<slug>/map.jpg      the map screenshot
-// and adds (or replaces) the run in runs/runs.json, which the "Completed Runs" section of live.html lists.
-// Re-running for the same session replaces its entry. Commit and push to publish.
+// adds (or replaces) the run in runs/runs.json, writes the run cards into the "Finished Sessions"
+// section of live.html (between the RUNS:START/END markers), then commits and pushes to main.
+// Re-running for the same session replaces its entry. --no-push stops after writing the files.
 //
 // Env: CAPTURE_SCRIPT  path to livetrack_capture.mjs (default: ../Always_On/scripts/livetrack_capture.mjs)
 import { execFileSync } from 'node:child_process';
@@ -21,11 +23,13 @@ const CAPTURE = process.env.CAPTURE_SCRIPT || resolve(ROOT, '../Always_On/script
 const TZ = 'America/New_York';
 
 const args = process.argv.slice(2);
-const url = args.find((a) => a.startsWith('https://'));
+const noPush = args.includes('--no-push');
+const LIVE = join(ROOT, 'live.html');
+const url = args.find((a) => a.startsWith('https://')) || (readFileSync(LIVE, 'utf8').match(/var LIVETRACK_URL\s*=\s*"(https:\/\/livetrack\.garmin\.com\/[^"]+)"/) || [])[1];
 const titleAt = args.indexOf('--title');
 const customTitle = titleAt >= 0 ? args[titleAt + 1] : '';
 if (!url) {
-  console.error('usage: node scripts/archive-run.mjs <https://livetrack.garmin.com/session/...> [--title "..."]');
+  console.error('usage: node scripts/archive-run.mjs [https://livetrack.garmin.com/session/...] [--title "..."] [--no-push]\n(no URL given and no LIVETRACK_URL found in live.html)');
   process.exit(2);
 }
 if (!existsSync(CAPTURE)) {
@@ -43,7 +47,10 @@ try {
   console.error(`capture failed: ${err.message}`);
   process.exit(1);
 }
-if (run.status !== 'complete') console.error('Note: this session is still live; re-run the script after it ends to archive the final stats.');
+if (run.status !== 'complete') {
+  console.error('This session is still live; run the script again after it ends to archive the final stats. Nothing was changed.');
+  process.exit(1);
+}
 
 // Slug from the local start date plus the session name's place, e.g. 2026-12-11-new-york.
 const start = run.start ? new Date(run.start) : new Date();
@@ -167,4 +174,44 @@ const entry = { id: run.id, slug, title, start: run.start, end: run.end, ...Obje
 const next = [entry, ...list.filter((r) => r.id !== run.id && r.slug !== slug)].sort((a, b) => String(b.start).localeCompare(String(a.start)));
 writeFileSync(listPath, JSON.stringify(next, null, 2) + '\n');
 
-console.log(`Archived "${title}" → runs/${slug}/ (${next.length} run${next.length === 1 ? '' : 's'} listed). Commit and push to publish.`);
+// Write the cards into live.html so the page shows every run without depending on the runs.json fetch.
+const cardDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: TZ }) : '');
+const card = (r) => `
+      <a class="run" href="${esc(r.url)}">
+        <div class="thumb" role="img" aria-label="Route map of ${esc(r.title)}" style="background-image:url('${esc(r.image)}')"></div>
+        <div class="body">
+          <div class="date">${esc(cardDate(r.start))}</div>
+          <h3>${esc(r.title)}</h3>
+          <dl>${[['Distance', r.distance], ['Time', r.time], ['Pace', r.pace]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+          <div class="go">View run →</div>
+        </div>
+      </a>`;
+const live = readFileSync(LIVE, 'utf8');
+const markers = /<!-- RUNS:START -->[\s\S]*?<!-- RUNS:END -->/;
+if (!markers.test(live)) {
+  console.error('live.html has no <!-- RUNS:START --><!-- RUNS:END --> markers inside #runsGrid; cannot write the cards.');
+  process.exit(1);
+}
+writeFileSync(LIVE, live.replace(markers, () => `<!-- RUNS:START -->${next.map(card).join('')}\n    <!-- RUNS:END -->`));
+
+console.log(`Archived "${title}" → runs/${slug}/ (${next.length} run${next.length === 1 ? '' : 's'} listed on live.html).`);
+
+if (noPush) {
+  console.log('--no-push: files written, nothing committed.');
+  process.exit(0);
+}
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
+if (branch !== 'main') {
+  console.error(`On branch "${branch}", not main: files written, not committed. Switch to main or pass --no-push.`);
+  process.exit(1);
+}
+git('add', '--', `runs/${slug}`, 'runs/runs.json', 'live.html');
+if (!git('diff', '--cached', '--name-only')) {
+  console.log('Nothing changed; no commit made.');
+  process.exit(0);
+}
+git('commit', '-m', `Archive completed run: ${title} (${ymd})`);
+git('pull', '--rebase', '--autostash', 'origin', 'main');
+git('push', 'origin', 'main');
+console.log(`Committed and pushed to main: ${git('rev-parse', '--short', 'HEAD')}`);

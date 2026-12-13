@@ -1,5 +1,22 @@
 [
   {
+    "id": "4a2396dd-7f81-8c9f-8347-906a45ec8700",
+    "slug": "2026-12-13-houston",
+    "title": "Houston",
+    "start": "2026-12-13T15:58:57.000Z",
+    "end": "2026-12-13T17:19:18.000Z",
+    "distance": "8.01 mi",
+    "time": "1:17:34",
+    "pace": "9:40 /mi",
+    "elevation": "84 ft",
+    "hr": "143 bpm",
+    "power": "326 W",
+    "cadence": "154 spm",
+    "splits": 9,
+    "image": "runs/2026-12-13-houston/map.jpg",
+    "url": "runs/2026-12-13-houston/"
+  },
+  {
     "id": "742922cc-be59-89b3-982e-450cfac24b00",
     "slug": "2026-12-11-new-york",
     "title": "New York",
