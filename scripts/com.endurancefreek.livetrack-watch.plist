@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Runs scripts/watch-livetrack.mjs every 5 minutes: archives the LiveTrack session
+  in live.html once it ends, then commits and pushes to main.
+  Install:   cp scripts/com.endurancefreek.livetrack-watch.plist ~/Library/LaunchAgents/
+             launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.endurancefreek.livetrack-watch.plist
+  Remove:    launchctl bootout gui/$(id -u)/com.endurancefreek.livetrack-watch
+  Log:       ~/Library/Logs/livetrack-watch.log
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.endurancefreek.livetrack-watch</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/greg.land/.nvm/versions/node/v24.24.0/bin/node</string>
+        <string>/Users/greg.land/Desktop/Repos/AI_Testing/Agents/endurancefreek/scripts/watch-livetrack.mjs</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/greg.land/Desktop/Repos/AI_Testing/Agents/endurancefreek</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/Users/greg.land/.nvm/versions/node/v24.24.0/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
+        <key>HOME</key>
+        <string>/Users/greg.land</string>
+    </dict>
+    <key>StartInterval</key>
+    <integer>300</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/greg.land/Library/Logs/livetrack-watch.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/greg.land/Library/Logs/livetrack-watch.log</string>
+</dict>
+</plist>

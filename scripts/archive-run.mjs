@@ -10,6 +10,7 @@
 // adds (or replaces) the run in runs/runs.json, writes the run cards into the "Finished Sessions"
 // section of live.html (between the RUNS:START/END markers), then commits and pushes to main.
 // Re-running for the same session replaces its entry. --no-push stops after writing the files.
+// scripts/watch-livetrack.mjs runs this automatically when a session ends (launchd, every 5 minutes).
 //
 // Env: CAPTURE_SCRIPT  path to livetrack_capture.mjs (default: ../Always_On/scripts/livetrack_capture.mjs)
 import { execFileSync } from 'node:child_process';
@@ -49,7 +50,7 @@ try {
 }
 if (run.status !== 'complete') {
   console.error('This session is still live; run the script again after it ends to archive the final stats. Nothing was changed.');
-  process.exit(1);
+  process.exit(3); // watch-livetrack.mjs treats 3 as: still live, check again later
 }
 
 // Slug from the local start date plus the session name's place, e.g. 2026-12-11-new-york.
