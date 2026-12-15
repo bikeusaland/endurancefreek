@@ -1,22 +1,5 @@
 [
   {
-    "id": "a59a6de3-d7dd-8032-ac57-56abc17f4300",
-    "slug": "2026-12-15-houston",
-    "title": "Houston",
-    "start": "2026-12-15T20:17:30.000Z",
-    "end": "2026-12-15T20:41:26.000Z",
-    "distance": "1.25 mi",
-    "time": "0:22:29",
-    "pace": "17:52 /mi",
-    "elevation": "69 ft",
-    "hr": "79 bpm",
-    "power": "132 W",
-    "cadence": "110 spm",
-    "splits": 2,
-    "image": "runs/2026-12-15-houston/map.jpg",
-    "url": "runs/2026-12-15-houston/"
-  },
-  {
     "id": "30faf8f3-ce9e-83f9-8daa-9799ef9b8a00",
     "slug": "2026-12-14-houston",
     "title": "Houston",
