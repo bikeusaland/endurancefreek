@@ -2,7 +2,8 @@
 // Archives the current LiveTrack session once it ends. launchd runs this every few minutes
 // (see scripts/com.endurancefreek.livetrack-watch.plist); it is safe to run by hand too.
 //
-//   1. Pulls main, so a LiveTrack link updated on GitHub is picked up.
+//   1. Pulls main, so a LiveTrack link updated on GitHub is picked up, and pushes any archive commit
+//      that an earlier check could not push.
 //   2. Reads LIVETRACK_URL from live.html. If that session is already in runs/runs.json, stops:
 //      nothing to do, and no Chrome is started.
 //   3. Otherwise runs archive-run.mjs, which captures the session. While the session is still
@@ -18,12 +19,20 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`);
-const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+// A stalled connection (a VPN or proxy dropping it, say) must not hang git: ssh gives up by itself after
+// about 45 seconds of silence, and GIT_TIMEOUT stops git if that doesn't.
+process.env.GIT_SSH_COMMAND ||= 'ssh -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=2';
+const GIT_TIMEOUT = 60_000;
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: GIT_TIMEOUT }).trim();
 
 try {
   if (git('rev-parse', '--abbrev-ref', 'HEAD') !== 'main') { log('not on main; skipping'); process.exit(0); }
   if (git('status', '--porcelain', '--untracked-files=no')) { log('uncommitted changes in the repo; skipping'); process.exit(0); }
-  git('pull', '--ff-only', '--quiet', 'origin', 'main');
+  // An archive commit whose push failed is still only local: push it now. Any other local commits are left alone.
+  const ahead = git('log', '--format=%s', 'origin/main..HEAD').split('\n').filter(Boolean);
+  const unpushed = ahead.length > 0 && ahead.every((s) => s.startsWith('Archive completed run: '));
+  git('pull', unpushed ? '--rebase' : '--ff-only', '--quiet', 'origin', 'main');
+  if (unpushed) { git('push', '--quiet', 'origin', 'main'); log(`pushed ${ahead.length} archive commit(s) left from an earlier check`); }
 } catch (err) {
   log(`git failed: ${(err.stderr || err.message).toString().trim()}`);
   process.exit(1);

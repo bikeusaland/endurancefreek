@@ -201,7 +201,11 @@ if (noPush) {
   console.log('--no-push: files written, nothing committed.');
   process.exit(0);
 }
-const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+// A stalled connection (a VPN or proxy dropping it, say) must not hang git: ssh gives up by itself after
+// about 45 seconds of silence, and GIT_TIMEOUT stops git if that doesn't.
+process.env.GIT_SSH_COMMAND ||= 'ssh -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=2';
+const GIT_TIMEOUT = 60_000;
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: GIT_TIMEOUT }).trim();
 const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
 if (branch !== 'main') {
   console.error(`On branch "${branch}", not main: files written, not committed. Switch to main or pass --no-push.`);
