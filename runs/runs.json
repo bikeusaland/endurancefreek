@@ -1,5 +1,22 @@
 [
   {
+    "id": "25ea90b5-c20d-8a90-830c-2138e286fd00",
+    "slug": "2026-12-27-new-york",
+    "title": "New York",
+    "start": "2026-12-27T13:09:43.000Z",
+    "end": "2026-12-27T13:29:11.000Z",
+    "distance": "2.01 mi",
+    "time": "0:19:19",
+    "pace": "9:34 /mi",
+    "elevation": "172 ft",
+    "hr": "136 bpm",
+    "power": "349 W",
+    "cadence": "150 spm",
+    "splits": 3,
+    "image": "runs/2026-12-27-new-york/map.jpg",
+    "url": "runs/2026-12-27-new-york/"
+  },
+  {
     "id": "691d21f8-9d4b-8f55-853f-a8a541f91a00",
     "slug": "2026-12-26-new-york",
     "title": "New York",
