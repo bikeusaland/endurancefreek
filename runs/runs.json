@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "id": "7b776fd3-a91c-832e-a1b8-98dfe4e95700",
+    "slug": "2026-12-29-new-york",
+    "title": "New York",
+    "start": "2026-12-29T23:40:00.000Z",
+    "end": "2026-12-30T01:22:32.000Z",
+    "distance": "10.08 mi",
+    "time": "1:35:04",
+    "pace": "9:25 /mi",
+    "elevation": "203 ft",
+    "hr": "135 bpm",
+    "power": "335 W",
+    "cadence": "154 spm",
+    "splits": 11,
+    "image": "runs/2026-12-29-new-york/map.jpg",
+    "url": "runs/2026-12-29-new-york/"
+  }
+]
